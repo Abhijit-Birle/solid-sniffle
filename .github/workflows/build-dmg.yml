@@ -1,0 +1,19 @@
+# Builds Tick.dmg on GitHub's Mac machines — nothing needed on your Mac.
+# Run it: GitHub › Actions › Build DMG › Run workflow. Download from the run's "Artifacts".
+# This build has no Apple ID, so it's ad-hoc signed: the app works, widgets stay empty.
+name: Build DMG
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+jobs:
+  dmg:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: ./scripts/make-dmg.sh --adhoc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tick-dmg
+          path: build/Tick.dmg

@@ -1,0 +1,102 @@
+# Generate the Xcode project with:  xcodegen
+name: Tick
+options:
+  bundleIdPrefix: com.ab
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: ""                      # optional: your Team ID, or pick it in Xcode › Signing
+    APP_GROUP_ID: $(DEVELOPMENT_TEAM).com.ab.tick
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES
+
+targets:
+  Tick:
+    type: application
+    platform: macOS
+    sources:
+      - App
+      - Shared
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleName: Tick
+        CFBundleDisplayName: Tick
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.productivity
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        AppGroupID: $(APP_GROUP_ID)
+    entitlements:
+      path: App/Tick.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.server: true
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ab.tick
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    dependencies:
+      - target: TickWidgets
+      - target: TickMCP
+        embed: false
+    postBuildScripts:
+      - name: Embed tick-mcp
+        basedOnDependencyAnalysis: false
+        script: |
+          DEST="$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/tick-mcp"
+          cp "$BUILT_PRODUCTS_DIR/tick-mcp" "$DEST"
+          chmod +x "$DEST"
+          if [ "${CODE_SIGNING_ALLOWED:-YES}" != "NO" ] && [ -n "${EXPANDED_CODE_SIGN_IDENTITY:-}" ]; then
+            codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" --options runtime --timestamp=none "$DEST"
+          fi
+    scheme: {}
+
+  TickWidgets:
+    type: app-extension
+    platform: macOS
+    sources:
+      - Widget
+      - Shared
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Tick
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppGroupID: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/TickWidgets.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ab.tick.widgets
+        SKIP_INSTALL: YES
+
+  TickMCP:
+    type: tool
+    platform: macOS
+    sources:
+      - mcp/main.swift
+      - Shared/Models.swift
+      - Shared/Streak.swift
+    settings:
+      base:
+        PRODUCT_NAME: tick-mcp
+        PRODUCT_BUNDLE_IDENTIFIER: com.ab.tick.mcp
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES

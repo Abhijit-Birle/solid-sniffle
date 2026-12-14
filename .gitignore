@@ -1,0 +1,7 @@
+*.xcodeproj/
+build/
+build.log
+DerivedData/
+.DS_Store
+xcuserdata/
+tasks-backup-*.json
